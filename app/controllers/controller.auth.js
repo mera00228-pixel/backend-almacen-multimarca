@@ -9,7 +9,7 @@ export const login = async (req, res) => {
 
     const { usuario, contraseña } = req.body;
 
-    if (!usuario || !contraseña) {
+    if (typeof usuario !== 'string' || typeof contraseña !== 'string' || !usuario.trim() || !contraseña) {
         return res.status(400).json({
             error: 'usuario y contraseña son obligatorios'
         });
@@ -46,7 +46,7 @@ export const login = async (req, res) => {
 
     } catch (error) {
 
-        console.error('Error en login:', error);
+        console.error('Error en login:', error.code || error.message, error.sqlMessage || '');
         res.status(500).json({
             error: 'Error interno del servidor'
         });
@@ -59,7 +59,7 @@ export const registrar = async (req, res) => {
 
     const { usuario, contraseña } = req.body;
 
-    if (!usuario || !contraseña) {
+    if (typeof usuario !== 'string' || typeof contraseña !== 'string' || !usuario.trim() || !contraseña) {
         return res.status(400).json({
             error: 'usuario y contraseña son obligatorios'
         });
@@ -98,7 +98,7 @@ export const registrar = async (req, res) => {
 
     } catch (error) {
 
-        console.error('Error al registrar usuario:', error);
+        console.error('Error al registrar usuario:', error.code || error.message, error.sqlMessage || '');
         res.status(500).json({
             error: 'Error interno del servidor'
         });

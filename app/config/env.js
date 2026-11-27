@@ -18,7 +18,7 @@ if (urlConexion) {
             port: Number(url.port || 3306),
             user: decodeURIComponent(url.username),
             password: decodeURIComponent(url.password),
-            database: url.pathname.replace(/^\//, '')
+            database: url.pathname.replace(/^\//, '').trim() || undefined
         };
     } catch {
         console.warn('DATABASE_URL/MYSQL_URL no se pudo parsear, se usarán variables individuales');

@@ -6,13 +6,13 @@
 #   2. Ejecuta primero la petición "Login" (tiene nombre: login).
 #   3. Las peticiones protegidas reutilizan el JWT mediante
 #      Authorization: Bearer {{login.response.body.$.token}}
-#      No se usa JavaScript de cliente, así el cuerpo JSON queda limpio.
+#      Las verificaciones de estado usan scripts de REST Client; el cuerpo JSON queda limpio.
 #   4. Ajusta @productoId para las rutas que llevan id.
 #
-# Para Railway: cambia @baseUrl por la URL de tu servicio.
+# Para Render: cambia @baseUrl por la URL de tu servicio.
 ###############################################################################
 
-@baseUrl = https://backend-almacen-multimarca-production-b0d5.up.railway.app
+@baseUrl = https://backend-almacen-multimarca.onrender.com
 @usuario = admin
 @contraseña = 1234
 @productoId = 1
@@ -42,6 +42,13 @@ Content-Type: application/json
   "contraseña": "{{contraseña}}"
 }
 
+> {%
+client.test("Login válido devuelve JWT", function() {
+    client.assert(response.status === 200, "Se esperaba 200");
+    client.assert(response.body.token, "Falta el token JWT");
+});
+%}
+
 ### Register - crea un usuario (contraseña con al menos 6 caracteres)
 POST {{baseUrl}}/api/register
 Content-Type: application/json
@@ -50,6 +57,22 @@ Content-Type: application/json
   "usuario": "nuevo_usuario",
   "contraseña": "secreto123"
 }
+
+### Login con credenciales inválidas - esperado 401 (no sobrescribe {{login}})
+# @name login_invalido
+POST {{baseUrl}}/api/login
+Content-Type: application/json
+
+{
+  "usuario": "{{usuario}}",
+  "contraseña": "credencial_incorrecta"
+}
+
+> {%
+client.test("Login inválido responde 401", function() {
+    client.assert(response.status === 401, "Se esperaba 401");
+});
+%}
 
 
 ###############################################################################
@@ -105,3 +128,28 @@ Authorization: Bearer {{login.response.body.$.token}}
 ### Eliminar producto (ajusta @productoId al id que quieras eliminar)
 DELETE {{baseUrl}}/api/productos/{{productoId}}
 Authorization: Bearer {{login.response.body.$.token}}
+
+
+###############################################################################
+# MOVIMIENTOS
+###############################################################################
+
+### Salida por encima del stock - esperado 409 Conflict (stock sin cambios)
+POST {{baseUrl}}/api/movimientos
+Content-Type: application/json
+Authorization: Bearer {{login.response.body.$.token}}
+
+{
+  "producto_id": {{productoId}},
+  "tipo": "salida",
+  "cantidad": 999999,
+  "motivo": "Prueba de stock insuficiente (debe fallar con 409)"
+}
+
+> {%
+client.test("Salida excede el stock", function() {
+    client.assert(response.status === 409, "Se esperaba 409 Conflict");
+});
+%}
+
+# Verificación manual: ejecutar "Obtener producto por id" y confirmar que el stock sigue igual.

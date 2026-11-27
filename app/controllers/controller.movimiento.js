@@ -43,8 +43,9 @@ export const registrarMovimiento = async (req, res) => {
     const cantidad = aEnteroPositivo(req.body.cantidad);
     const motivo = req.body.motivo ? String(req.body.motivo).trim() : null;
 
-    const conexion = await pool.getConnection();
+    let conexion;
     try {
+        conexion = await pool.getConnection();
         await conexion.beginTransaction();
 
         const [filas] = await conexion.query(
@@ -94,14 +95,20 @@ export const registrarMovimiento = async (req, res) => {
         });
 
     } catch (error) {
-        await conexion.rollback();
-        console.error('Error en movimiento:', error);
+        if (conexion) {
+            try {
+                await conexion.rollback();
+            } catch (rollbackError) {
+                console.error('Error al hacer rollback:', rollbackError);
+            }
+        }
+        console.error('Error en movimiento:', error.code || error.message, error.sqlMessage || '');
         if (error.code === 'ER_NO_REFERENCED_ROW_2') {
             return res.status(400).json({ error: 'producto_id no existe' });
         }
         res.status(500).json({ error: 'Error interno del servidor' });
     } finally {
-        conexion.release();
+        conexion?.release();
     }
 
 };

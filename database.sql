@@ -61,6 +61,17 @@ CREATE TABLE IF NOT EXISTS productos (
   CONSTRAINT fk_productos_categoria FOREIGN KEY (categoria_id) REFERENCES categorias(id) ON DELETE SET NULL
 );
 
+CREATE TABLE IF NOT EXISTS movimientos (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  producto_id INT NOT NULL,
+  tipo ENUM('entrada','salida') NOT NULL,
+  cantidad INT NOT NULL,
+  stock_despues INT NOT NULL,
+  motivo VARCHAR(200) DEFAULT NULL,
+  creado_en TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  CONSTRAINT fk_movimientos_producto FOREIGN KEY (producto_id) REFERENCES productos(id) ON DELETE CASCADE
+);
+
 -- ============================================================
 -- Datos semilla
 -- ============================================================
